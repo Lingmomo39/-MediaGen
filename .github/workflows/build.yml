@@ -2,12 +2,25 @@ name: Build APK
 on:
   push:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -q MediaGenApp.zip
+      - name: 把上传的 MediaGenApp.zip 解包成真正的仓库结构
+        run: |
+          if [ -f MediaGenApp.zip ]; then
+            rm -rf /tmp/unz && mkdir /tmp/unz && unzip -q MediaGenApp.zip -d /tmp/unz
+            rsync -a --exclude '.github' /tmp/unz/MediaGenApp/ ./
+            rm -f MediaGenApp.zip
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "Unpack MediaGenApp.zip" || true
+            git push || true
+          fi
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -16,9 +29,21 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.7
-      - run: gradle assembleDebug --no-daemon
-        working-directory: MediaGenApp
+      - name: 打包 APK
+        run: >
+          gradle assembleDebug --no-daemon
+          -PappVersionCode=${{ github.run_number }}
+          -PappVersionName=1.0.${{ github.run_number }}
+          -PghRepo=${{ github.repository }}
       - uses: actions/upload-artifact@v4
         with:
           name: MediaGen-apk
-          path: MediaGenApp/app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+      - name: 发布到仓库的 Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk MediaGen-${{ github.run_number }}.apk
+          gh release create "build-${{ github.run_number }}" MediaGen-${{ github.run_number }}.apk \
+            --title "汐境 1.0.${{ github.run_number }}" \
+            --notes "自动构建 #${{ github.run_number }}（提交 ${{ github.sha }}）" --latest
