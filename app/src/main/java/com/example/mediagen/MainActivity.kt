@@ -1060,7 +1060,11 @@ class MainActivity : Activity() {
 
     private fun showLock() {
         if (lockOverlay != null) return
-        val o = FrameLayout(this).apply { background = ui.bg(); isClickable = true }
+        val o = FrameLayout(this).apply {
+            background = ui.bg()
+            isClickable = true
+            elevation = dp(40).toFloat()
+        }
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER

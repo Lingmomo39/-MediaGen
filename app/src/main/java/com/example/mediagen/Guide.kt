@@ -34,6 +34,7 @@ class Guide(
         val o = FrameLayout(act).apply {
             background = ui.bg()
             isClickable = true
+            elevation = ui.dp(40)   // 高于底部导航栏，避免被它盖住
         }
         ui.addBlobs(o)
         val col = LinearLayout(act).apply {
